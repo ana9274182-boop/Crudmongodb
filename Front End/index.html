@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,
+initial-scale=1.0">
+    <title>Gerenciador de Usuários</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            dark: '#0B0F19',
+                            card: '#1E2640',
+                            accent: '#6366F1',
+                            accentHover: '#4F46E5',
+                            danger: '#EF4444',
+                            success: '#10B981'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;6
+00;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+
+<body class="bg-brand-dark text-gray-100 min-h-screen antialiased flex
+flex-col">
+    <header class="border-b border-gray-800 bg-brand-dark/50
+backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex
+items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 bg-brand-accent rounded-xl flex
+items-center justify-center font-bold text-white shadow-lg
+shadow-brand-accent/30">
+                    U
+                </div>
+                <span class="text-lg font-bold tracking-tight
+bg-gradient-to-r from-white to-gray-400 bg-clip-text text-transparent">
+                    COntrole de Usuário V1
+                </span>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-2 bg-gray-900 px-3
+py-1.5 rounded-xl border border-gray-800">
+                    <label for="auth-role" class="text-xs text-gray-400
+font-medium">Sessão:</label>
+                    <select id="auth-role" onchange="alterarSessao(this.value)" class="bg-transparent text-xs
+font-bold text-white outline-none cursor-pointer">
+                        <option value="USER" class="bg-brand-card">Acesso: USER (Leitura)</option>
+                        <option value="ADMIN" class="bg-brand-card">Acesso: ADMIN (Total)</option>
+                    </select>
+                </div>
+                <span id="api-status" class="text-xs bg-amber-500/10
+text-amber-400 border border-amber-500/20 px-3 py-1.5 rounded-full">
+                    Sincronizando...
+                </span>
+            </div>
+        </div>
+    </header>
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8
+py-8">
+        <div class="flex flex-col sm:flex-row sm:items-center
+sm:justify-between gap-4 mb-8">
+            <div>
+                <h1 class="text-2xl font-bold text-white">Lista de
+                    Usuários</h1>
+                <p class="text-sm text-gray-400 mt-1">Dados detalhados
+                    com controle estrito de permissões.</p>
+            </div>
+            <button id="btn-novo-usuario" onclick="openModal('create')" class="hidden inline-flex items-center justify-center bg-brand-accent
+hover:bg-brand-accentHover text-white text-sm font-semibold h-10 px-5
+rounded-xl transition-all duration-200 shadow-lg shadow-brand-accent/20
+focus:outline-none">
+                Novo Usuário
+            </button>
+        </div>
+        <div class="bg-brand-card rounded-2xl border border-gray-800
+shadow-xl overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-gray-800
+bg-gray-900/40 text-xs font-semibold uppercase tracking-wider
+text-gray-400">
+                            <th class="py-4 px-6 w-20">ID</th>
+                            <th class="py-4 px-6">Nome</th>
+                            <th class="py-4 px-6">Email</th>
+                            <th class="py-4 px-6 w-24">Idade</th>
+                            <th class="py-4 px-6 w-32">Cargo (Role)</th>
+                            <th class="py-4 px-6 text-right w-32
+col-acoes">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="crud-table-body" class="divide-y
+divide-gray-800 text-sm text-gray-300"></tbody>
+                </table>
+            </div>
+            <div id="empty-state" class="hidden py-12 text-center
+text-gray-500">
+                Nenhum usuário cadastrado no momento.
+            </div>
+        </div>
+    </main>
+    <div id="crud-modal" class="fixed inset-0 z-50 hidden flex
+items-center justify-center p-4">
+        <div class="absolute inset-0 bg-brand-dark/80 backdrop-blur-sm" onclick="closeModal()"></div>
+        <div class="bg-brand-card border border-gray-800 w-full max-w-md
+rounded-2xl p-6 shadow-2xl relative z-10 transform transition-all
+scale-95 opacity-0 duration-200" id="modal-content">
+            <div class="flex items-center justify-between mb-6">
+                <h3 id="modal-title" class="text-lg font-bold
+text-white">Novo Usuário</h3>
+                <button onclick="closeModal()" class="text-gray-400
+hover:text-white transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12
+12"></path>
+                    </svg>
+                </button>
+            </div>
+            <form id="crud-form" onsubmit="handleFormSubmit(event)">
+                <input type="hidden" id="user-id">
+                <div class="space-y-4">
+                    <div>
+                        <label for="user-name" class="block text-xs
+font-medium text-gray-400 uppercase tracking-wider mb-2">Nome
+                            Completo</label>
+                        <input type="text" id="user-name" required class="w-full bg-brand-dark border border-gray-800 rounded-xl px-4 py-3
+text-sm text-gray-100 placeholder-gray-500 focus:outline-none
+focus:border-brand-accent transition-colors" placeholder="Ex: Carlos
+Silva">
+                    </div>
+                    <div>
+                        <label for="user-email" class="block text-xs
+font-medium text-gray-400 uppercase tracking-wider mb-2">E-mail</label>
+                        <input type="email" id="user-email" required class="w-full bg-brand-dark border border-gray-800 rounded-xl px-4 py-3
+text-sm text-gray-100 placeholder-gray-500 focus:outline-none
+focus:border-brand-accent transition-colors" placeholder="carlos@empresa.com">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="user-age" class="block text-xs
+font-medium text-gray-400 uppercase tracking-wider mb-2">Idade</label>
+                            <input type="number" id="user-age" min="1" required class="w-full bg-brand-dark border border-gray-800 rounded-xl
+px-4 py-3 text-sm text-gray-100 placeholder-gray-500 focus:outline-none
+focus:border-brand-accent transition-colors" placeholder="28">
+                        </div>
+                        <div>
+                            <label for="user-role" class="block text-xs
+font-medium text-gray-400 uppercase tracking-wider mb-2">Cargo
+                                (Role)</label>
+                            <select id="user-role" required class="w-full bg-brand-dark border border-gray-800 rounded-xl px-4 py-3
+text-sm text-gray-100 focus:outline-none focus:border-brand-accent
+transition-colors">
+                                <option value="USER">USER</option>
+                                <option value="ADMIN">ADMIN</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center justify-end gap-3 mt-8">
+                    <button type="button" onclick="closeModal()" class="h-10 px-4 text-sm font-medium text-gray-400 hover:text-white
+transition-colors">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="bg-brand-accent
+hover:bg-brand-accentHover text-white text-sm font-semibold h-10 px-5
+rounded-xl transition-colors shadow-lg shadow-brand-accent/20">
+                        Confirmar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        const API_URL = 'http://localhost:3000';
+        const tableBody = document.getElementById('crud-table-body');
+        const emptyState = document.getElementById('empty-state');
+        const modal = document.getElementById('crud-modal');
+        const modalContent = document.getElementById('modal-content');
+        const apiStatus = document.getElementById('api-status');
+        const btnNovoUsuario =
+            document.getElementById('btn-novo-usuario');
+        const authRole = document.getElementById('auth-role');
+        const modalTitle = document.getElementById('modal-title');
+        const form = document.getElementById('crud-form');
+        let usuarioLogado = { role: 'USER' };
+        let usuariosLocais = [];
+        function alterarSessao(novaRole) {
+            usuarioLogado.role = novaRole;
+            updateUiByRole();
+            renderTable();
+        }
+        function updateUiByRole() {
+            btnNovoUsuario.classList.toggle('hidden', usuarioLogado.role
+                !== 'ADMIN');
+            document.querySelectorAll('.col-acoes').forEach(el => {
+                el.classList.toggle('hidden', usuarioLogado.role !==
+                    'ADMIN');
+            });
+        }
+        async function carregarUsuarios() {
+            try {
+                apiStatus.textContent = 'Carregando...';
+                apiStatus.className = 'text-xs bg-amber-500/10 text - amber - 400 border border - amber - 500 / 20 px - 3 py - 1.5 rounded - full';
+                const response = await fetch(`${API_URL}/users`);
+                if (!response.ok) throw new Error('Falha ao buscar usuários');
+    const data = await response.json();
+                usuariosLocais = Array.isArray(data) ? data :
+                    (data.users || []);
+                apiStatus.textContent = 'API online';
+                apiStatus.className = 'text-xs bg-green-500/10 text - green - 400 border border - green - 500 / 20 px - 3 py - 1.5 rounded - full';
+                renderTable();
+            } catch (error) {
+                apiStatus.textContent = 'Erro na API';
+                apiStatus.className = 'text-xs bg-red-500/10 text - red - 400 border border - red - 500 / 20 px - 3 py - 1.5 rounded - full';
+                usuariosLocais = [];
+                renderTable();
+            }
+        }
+        function openModal(mode = 'create', user = null) {
+            if (usuarioLogado.role !== 'ADMIN') return;
+            form.reset();
+            document.getElementById('user-id').value = '';
+            if (mode === 'edit' && user) {
+                modalTitle.textContent = 'Editar Usuário';
+                document.getElementById('user-id').value = user.id;
+                document.getElementById('user-name').value = user.name;
+                document.getElementById('user-email').value =
+                    user.email;
+                document.getElementById('user-age').value = user.age;
+                document.getElementById('user-role').value = user.role;
+            } else {
+                modalTitle.textContent = 'Novo Usuário';
+            }
+            modal.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                modalContent.classList.remove('scale-95', 'opacity-0');
+                modalContent.classList.add('scale-100', 'opacity-100');
+            });
+        }
+        function closeModal() {
+            modalContent.classList.add('scale-95', 'opacity-0');
+            modalContent.classList.remove('scale-100', 'opacity-100');
+            setTimeout(() => modal.classList.add('hidden'), 150);
+        }
+        function renderTable() {
+            tableBody.innerHTML = '';
+            const visibleUsers = usuariosLocais;
+            emptyState.classList.toggle('hidden', visibleUsers.length
+                !== 0);
+            visibleUsers.forEach(user => {
+                const safeUser = {
+                    id: user.id,
+                    name: escapeHtml(user.name ?? ''),
+                    email: escapeHtml(user.email ?? ''),
+                    age: user.age ?? '',
+                    role: user.role ?? 'USER'
+                };
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+    <td class="py-4 px-6 font-medium
+text-gray-400">${safeUser.id}</td>
+    <td class="py-4 px-6
+text-white">${safeUser.name}</td>
+    <td class="py-4 px-6">${safeUser.email}</td>
+    <td class="py-4 px-6">${safeUser.age}</td>
+    <td class="py-4 px-6">
+    <span class="inline-flex items-center px-2.5
+py-1 rounded-full text-xs font-medium ${safeUser.role === 'ADMIN' ?
+                        'bg-indigo-500/10 text-indigo-400' : 'bg-gray-500/10 text-gray-400'}">
+    ${safeUser.role}
+    </span>
+    </td>
+    <td class="py-4 px-6 text-right col-acoes">
+    <div class="inline-flex items-center gap-2">
+    <button class="text-indigo-400
+hover:text-indigo-300" onclick='openModal("edit",
+${JSON.stringify(user).replace(/'/g, "&apos;")})'>Editar</button>
+    <button class="text-red-400
+hover:text-red-300" onclick="deleteUser(${user.id})">Excluir</button>
+    </div>
+    </td>
+    `;
+                tableBody.appendChild(tr);
+            });
+            updateUiByRole();
+        }
+        async function handleFormSubmit(event) {
+            event.preventDefault();
+            const idValue = document.getElementById('user-id').value;
+            const user = {
+                name: document.getElementById('user-name').value.trim(),
+                email:
+                    document.getElementById('user-email').value.trim(),
+                age: Number(document.getElementById('user-age').value),
+                role: document.getElementById('user-role').value
+            };
+            try {
+                if (idValue) {
+                    await fetch(`${API_URL}/users/${idValue}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(user)
+                    });
+                } else {
+                    await fetch(`${API_URL}/users`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(user)
+                    });
+                }
+                await carregarUsuarios();
+                closeModal();
+            } catch (error) {
+                alert('Erro ao salvar usuário na API.');
+            }
+        }
+        async function deleteUser(id) {
+            if (usuarioLogado.role !== 'ADMIN') return;
+            try {
+                await fetch(`${API_URL}/users/${id}`, {
+                    method: 'DELETE'
+                });
+                await carregarUsuarios();
+            } catch (error) {
+                alert('Erro ao excluir usuário na API.');
+            }
+        }
+        function escapeHtml(value) {
+            return String(value)
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#39;');
+        }
+        function init() {
+            authRole.value = usuarioLogado.role;
+            updateUiByRole();
+            carregarUsuarios();
+        }
+        init();
+    </script>
+</body>
+
+</html>
